@@ -74,7 +74,7 @@ struct TaskbarItemButton: View {
 
     private var iconWithBadge: some View {
         ZStack(alignment: .topTrailing) {
-            iconImage(size: 24)
+            iconImage(size: 32)
             if windows.count > 1 {
                 Text("\(windows.count)")
                     .font(.system(size: 8, weight: .bold))
@@ -94,7 +94,7 @@ struct TaskbarItemButton: View {
     private var namedLabel: some View {
         HStack(spacing: 8) {
             iconWithBadge
-            Text(labelText).font(.system(size: 11)).lineLimit(1).truncationMode(.tail)
+            Text(labelText).font(.system(size: 13)).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 8)
