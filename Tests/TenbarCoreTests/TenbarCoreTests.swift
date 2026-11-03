@@ -332,6 +332,18 @@ import Testing
         #expect(prefs.startShowsAllApps(forDisplay: "A"))
     }
 
+    @Test func clockVisibilityIsPersistedPerDisplay() {
+        let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
+        let prefs = Preferences(defaults: defaults)
+        #expect(prefs.showsClock(forDisplay: "A"))
+        prefs.setShowsClock(false, forDisplay: "A")
+        #expect(!prefs.showsClock(forDisplay: "A"))
+        #expect(prefs.showsClock(forDisplay: "B"))
+        #expect(!Preferences(defaults: defaults).showsClock(forDisplay: "A"))
+        prefs.setShowsClock(true, forDisplay: "A")
+        #expect(prefs.showsClock(forDisplay: "A"))
+    }
+
     @Test func scaleIsPersistedPerDisplayAndClamped() {
         let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
         let prefs = Preferences(defaults: defaults)

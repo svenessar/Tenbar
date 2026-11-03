@@ -14,6 +14,7 @@ Native macOS-Taskleiste mit Startmenü im Stil von Windows 10. Neuaufbau als Swi
   - **Nie gruppieren:** eine beschriftete Schaltfläche pro Fenster, an der Position der angehefteten App.
 - Reihenfolge: Angeheftete Apps, die nicht laufen, stehen ganz links. Danach folgen die offenen Apps, zuerst die angehefteten (in Pin-Reihenfolge), dann die übrigen.
 - Beschriftungen (standardmäßig an, abschaltbar per Rechtsklick auf Start): Laufende Apps zeigen bei einem Fenster dessen Titel, bei mehreren den App-Namen. Angeheftete Apps ohne Fenster bleiben reine Symbole.
+- Uhr rechts in der Taskleiste (Uhrzeit über Datum, Wochentag als Tooltip). Pro Monitor ein- und ausschaltbar per Rechtsklick auf die Taskleiste → „Uhr auf diesem Bildschirm anzeigen“; standardmäßig auf allen Monitoren an.
 - Klick auf ein einzelnes Fenster holt es nach vorn; ist es bereits aktiv, wird es minimiert.
 - Kontextmenü: App öffnen, an die Taskleiste anheften oder lösen, Fenster bzw. alle Fenster schließen, App beenden.
 - Untermenü „Neu“ im Kontextmenü laufender Apps: Tenbar liest per Bedienungshilfen das Ablage-/File-Menü der App und bietet dessen „Neu…“-Befehle an, der ⌘N-Befehl zuerst (z. B. „Neues Fenster“ im Finder, „New Solution…“ in Rider). Ein Klick holt die App nach vorn und löst den Menüpunkt aus. Gelesen wird beim Überfahren des Symbols, höchstens alle 2 Sekunden.

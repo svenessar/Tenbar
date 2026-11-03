@@ -18,6 +18,7 @@ public struct Preferences {
         static let startLayout = "StartLayout"
         static let startLayoutsByDisplay = "StartLayoutsByDisplay"
         static let startLayoutPerDisplay = "StartLayoutPerDisplay"
+        static let clockHiddenDisplays = "ClockHiddenDisplays"
 
         static func pinnedAppIDs(_ location: PinLocation) -> String {
             switch location {
@@ -140,5 +141,21 @@ public struct Preferences {
         var hidden = Set(defaults.stringArray(forKey: Key.startAllAppsHiddenDisplays) ?? [])
         if shows { hidden.remove(key) } else { hidden.insert(key) }
         defaults.set(hidden.sorted(), forKey: Key.startAllAppsHiddenDisplays)
+    }
+
+    /// Displays whose taskbar hides the clock. The clock is shown by default.
+    public var clockHiddenDisplays: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.clockHiddenDisplays) ?? []) }
+        nonmutating set { defaults.set(newValue.sorted(), forKey: Key.clockHiddenDisplays) }
+    }
+
+    public func showsClock(forDisplay key: String) -> Bool {
+        !clockHiddenDisplays.contains(key)
+    }
+
+    public func setShowsClock(_ shows: Bool, forDisplay key: String) {
+        var hidden = clockHiddenDisplays
+        if shows { hidden.remove(key) } else { hidden.insert(key) }
+        clockHiddenDisplays = hidden
     }
 }

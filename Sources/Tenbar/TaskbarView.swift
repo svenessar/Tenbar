@@ -51,6 +51,9 @@ struct TaskbarView: View {
                 return true
             } isTargeted: { dropAtEnd = $0 }
             if !tracker.hasPermission { permissionButton }
+            if catalog.showsClock(forDisplay: displayKey) {
+                TaskbarClock().contextMenu { settingsMenu }
+            }
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -104,6 +107,10 @@ struct TaskbarView: View {
             ForEach(CombineMode.allCases) { Text($0.title).tag($0) }
         }
         Toggle("Beschriftungen anzeigen", isOn: $catalog.showLabels)
+        Toggle("Uhr auf diesem Bildschirm anzeigen", isOn: Binding(
+            get: { catalog.showsClock(forDisplay: displayKey) },
+            set: { catalog.setShowsClock($0, forDisplay: displayKey) }
+        ))
         Toggle("Fenster über der Taskleiste halten", isOn: $tracker.keepWindowsAboveBar)
         Picker("Startmenü-Kacheln", selection: Binding(
             get: { catalog.startLayoutPerDisplay },
@@ -129,6 +136,23 @@ struct TaskbarView: View {
         } label: {
             Label("Fensterzugriff erlauben", systemImage: "hand.raised.fill")
                 .font(.system(size: 11, weight: .medium)).padding(.horizontal, 10)
+        }
+    }
+}
+
+/// Time above date at the right end of the taskbar, like Windows 10.
+struct TaskbarClock: View {
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            VStack(spacing: 1) {
+                Text(context.date, format: .dateTime.hour().minute())
+                Text(context.date, format: .dateTime.day(.twoDigits).month(.twoDigits).year())
+            }
+            .font(.system(size: 12).monospacedDigit())
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .frame(maxHeight: .infinity)
+            .hoverTooltip(context.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
         }
     }
 }
