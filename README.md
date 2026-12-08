@@ -54,8 +54,11 @@ Voraussetzungen: macOS 14 oder neuer und Xcode bzw. die Command Line Tools.
 ```sh
 swift build        # Debug-Build
 swift test         # Tests
-./build.sh         # dist/Tenbar.app (Universal) + dist/Tenbar-<Version>.zip
+./build.sh         # Patch-Version + Build-Nummer erhöhen, dist/Tenbar.app (Universal) + dist/Tenbar-<Version>.zip
+./build.sh minor   # bzw. major: entsprechenden Versionsteil erhöhen
 ```
+
+Die Version in `Resources/Info.plist` wird bei jedem Lauf erhöht; schlägt der Build fehl, wird die Erhöhung zurückgenommen.
 
 Installieren bzw. eine laufende Version ersetzen:
 

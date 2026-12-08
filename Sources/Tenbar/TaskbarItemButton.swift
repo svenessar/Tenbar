@@ -95,11 +95,17 @@ struct TaskbarItemButton: View {
         HStack(spacing: 8) {
             iconWithBadge
             Text(labelText).font(.system(size: 13)).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 0)
+                .frame(width: labelWidth, alignment: .leading)
         }
         .padding(.horizontal, 8)
-        .frame(width: Theme.windowButtonWidth)
         .opacity(allMinimized ? 0.6 : 1)
+    }
+
+    /// Shrinks the button to its title, capped so the whole button stays within `Theme.windowButtonWidth`.
+    private var labelWidth: CGFloat {
+        let maxWidth = Theme.windowButtonWidth - 16 - 32 - 8
+        let titleWidth = (labelText as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13)]).width
+        return min(ceil(titleWidth), maxWidth)
     }
 
     private var allMinimized: Bool {

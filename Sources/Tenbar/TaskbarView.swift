@@ -144,7 +144,7 @@ struct TaskbarView: View {
 struct TaskbarClock: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
-            VStack(spacing: 1) {
+            VStack(alignment: .trailing, spacing: 1) {
                 Text(context.date, format: .dateTime.hour().minute())
                 Text(context.date, format: .dateTime.day(.twoDigits).month(.twoDigits).year())
             }
