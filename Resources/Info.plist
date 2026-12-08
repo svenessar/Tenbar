@@ -13,9 +13,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.1</string>
+	<string>1.0.7</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>8</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>
@@ -23,7 +23,7 @@
 	<key>NSAccessibilityUsageDescription</key>
 	<string>Tenbar zeigt deine offenen Fenster in der Taskleiste und wechselt zwischen ihnen.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Tenbar steuert „System Events“ nur für Sperren, Energie sparen, Abmelden, Neustart und Herunterfahren.</string>
+	<string>Tenbar steuert „System Events“ nur für Sperren, Energie sparen, Abmelden, Neustart und Herunterfahren und den „Finder“ nur zum Öffnen und Entleeren des Papierkorbs.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

@@ -51,6 +51,7 @@ struct TaskbarView: View {
                 return true
             } isTargeted: { dropAtEnd = $0 }
             if !tracker.hasPermission { permissionButton }
+            TrashButton()
             if catalog.showsClock(forDisplay: displayKey) {
                 TaskbarClock().contextMenu { settingsMenu }
             }
@@ -168,7 +169,8 @@ struct DropMarker: View {
 struct BarButton<Label: View>: View {
     var isActive: Bool
     var indicator: Indicator = .none
-    var help: String
+    /// Hover tooltip; nil shows none.
+    var help: String?
     var action: () -> Void
     @ViewBuilder var label: () -> Label
     @State private var hovering = false
@@ -193,7 +195,15 @@ struct BarButton<Label: View>: View {
             .onTapGesture(perform: action)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }
-            .hoverTooltip(help)
+            .modifier(OptionalTooltip(text: help))
+    }
+}
+
+private struct OptionalTooltip: ViewModifier {
+    let text: String?
+
+    func body(content: Content) -> some View {
+        if let text { content.hoverTooltip(text) } else { content }
     }
 }
 
