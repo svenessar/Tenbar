@@ -51,7 +51,9 @@ struct TaskbarView: View {
                 return true
             } isTargeted: { dropAtEnd = $0 }
             if !tracker.hasPermission { permissionButton }
-            TrashButton()
+            if catalog.showsTrash(forDisplay: displayKey) {
+                TrashButton(displayID: displayID)
+            }
             if catalog.showsClock(forDisplay: displayKey) {
                 TaskbarClock().contextMenu { settingsMenu }
             }
@@ -111,6 +113,10 @@ struct TaskbarView: View {
         Toggle("Uhr auf diesem Bildschirm anzeigen", isOn: Binding(
             get: { catalog.showsClock(forDisplay: displayKey) },
             set: { catalog.setShowsClock($0, forDisplay: displayKey) }
+        ))
+        Toggle("Papierkorb auf diesem Bildschirm anzeigen", isOn: Binding(
+            get: { catalog.showsTrash(forDisplay: displayKey) },
+            set: { catalog.setShowsTrash($0, forDisplay: displayKey) }
         ))
         Toggle("Fenster über der Taskleiste halten", isOn: $tracker.keepWindowsAboveBar)
         Picker("Startmenü-Kacheln", selection: Binding(

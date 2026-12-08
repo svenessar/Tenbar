@@ -344,6 +344,19 @@ import Testing
         #expect(prefs.showsClock(forDisplay: "A"))
     }
 
+    @Test func trashVisibilityIsPersistedPerDisplay() {
+        let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
+        let prefs = Preferences(defaults: defaults)
+        #expect(prefs.showsTrash(forDisplay: "A"))
+        prefs.setShowsTrash(false, forDisplay: "A")
+        #expect(!prefs.showsTrash(forDisplay: "A"))
+        #expect(prefs.showsTrash(forDisplay: "B"))
+        #expect(prefs.showsClock(forDisplay: "A"))
+        #expect(!Preferences(defaults: defaults).showsTrash(forDisplay: "A"))
+        prefs.setShowsTrash(true, forDisplay: "A")
+        #expect(prefs.showsTrash(forDisplay: "A"))
+    }
+
     @Test func scaleIsPersistedPerDisplayAndClamped() {
         let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
         let prefs = Preferences(defaults: defaults)

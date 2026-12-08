@@ -19,6 +19,7 @@ public struct Preferences {
         static let startLayoutsByDisplay = "StartLayoutsByDisplay"
         static let startLayoutPerDisplay = "StartLayoutPerDisplay"
         static let clockHiddenDisplays = "ClockHiddenDisplays"
+        static let trashHiddenDisplays = "TrashHiddenDisplays"
 
         static func pinnedAppIDs(_ location: PinLocation) -> String {
             switch location {
@@ -157,5 +158,21 @@ public struct Preferences {
         var hidden = clockHiddenDisplays
         if shows { hidden.remove(key) } else { hidden.insert(key) }
         clockHiddenDisplays = hidden
+    }
+
+    /// Displays whose taskbar hides the trash. The trash is shown by default.
+    public var trashHiddenDisplays: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.trashHiddenDisplays) ?? []) }
+        nonmutating set { defaults.set(newValue.sorted(), forKey: Key.trashHiddenDisplays) }
+    }
+
+    public func showsTrash(forDisplay key: String) -> Bool {
+        !trashHiddenDisplays.contains(key)
+    }
+
+    public func setShowsTrash(_ shows: Bool, forDisplay key: String) {
+        var hidden = trashHiddenDisplays
+        if shows { hidden.remove(key) } else { hidden.insert(key) }
+        trashHiddenDisplays = hidden
     }
 }

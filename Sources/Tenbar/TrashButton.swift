@@ -4,11 +4,12 @@ import SwiftUI
 /// Trash next to the clock: drop files/folders to move them to the trash, click to open it,
 /// right-click to open or empty it.
 struct TrashButton: View {
+    let displayID: CGDirectDisplayID
     @ObservedObject private var state = TrashState.shared
     @State private var isDropTarget = false
 
     var body: some View {
-        BarButton(isActive: isDropTarget, help: nil, action: TrashController.open) {
+        BarButton(isActive: isDropTarget, help: nil, action: { TrashController.open(on: displayID) }) {
             ZStack(alignment: .topTrailing) {
                 Image(nsImage: NSImage(named: state.count > 0 ? NSImage.trashFullName : NSImage.trashEmptyName) ?? NSImage())
                     .resizable()
@@ -26,12 +27,12 @@ struct TrashButton: View {
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
             guard !files.isEmpty else { return false }
-            TrashController.moveToTrash(files)
+            TrashController.moveToTrash(files, on: displayID)
             return true
         } isTargeted: { isDropTarget = $0 }
         .contextMenu {
-            Button("Papierkorb öffnen", action: TrashController.open)
-            Button("Papierkorb entleeren …", action: TrashController.empty)
+            Button("Papierkorb öffnen") { TrashController.open(on: displayID) }
+            Button("Papierkorb entleeren …") { TrashController.empty(on: displayID) }
         }
     }
 }
@@ -79,7 +80,7 @@ final class TrashState: ObservableObject {
 
 @MainActor
 enum TrashController {
-    static func moveToTrash(_ urls: [URL]) {
+    static func moveToTrash(_ urls: [URL], on displayID: CGDirectDisplayID) {
         uiLog.notice("trash drop count=\(urls.count)")
         // NSWorkspace (unlike FileManager.trashItem) records the origin, so Finder's "Put Back" works.
         NSWorkspace.shared.recycle(urls) { _, error in
@@ -87,29 +88,30 @@ enum TrashController {
                 Task { @MainActor in TrashState.shared.refresh() }
                 return
             }
-            Task { @MainActor in showError("Objekte konnten nicht in den Papierkorb gelegt werden.", detail: error.localizedDescription) }
+            Task { @MainActor in
+                showError("Objekte konnten nicht in den Papierkorb gelegt werden.", detail: error.localizedDescription, on: displayID)
+            }
         }
     }
 
-    static func open() {
+    static func open(on displayID: CGDirectDisplayID) {
         // Opening via Finder shows the real "Papierkorb" window, including items from other volumes.
-        runFinderScript("activate\nopen trash", failure: "Papierkorb konnte nicht geöffnet werden.")
+        runFinderScript("activate\nopen trash", failure: "Papierkorb konnte nicht geöffnet werden.", on: displayID)
     }
 
-    static func empty() {
+    static func empty(on displayID: CGDirectDisplayID) {
         let alert = NSAlert()
         alert.messageText = "Papierkorb entleeren?"
         alert.informativeText = "Die Objekte im Papierkorb werden endgültig gelöscht. Dies kann nicht widerrufen werden."
         alert.alertStyle = .warning
         alert.addButton(withTitle: "Entleeren")
         alert.addButton(withTitle: "Abbrechen")
-        NSApp.activate()
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        runFinderScript("empty trash", failure: "Papierkorb konnte nicht entleert werden.")
+        guard run(alert, on: displayID) == .alertFirstButtonReturn else { return }
+        runFinderScript("empty trash", failure: "Papierkorb konnte nicht entleert werden.", on: displayID)
     }
 
     /// Runs off the main thread: emptying a large trash can take a while.
-    private static func runFinderScript(_ body: String, failure: String) {
+    private static func runFinderScript(_ body: String, failure: String, on displayID: CGDirectDisplayID) {
         let source = "tell application \"Finder\"\n\(body)\nend tell"
         DispatchQueue.global(qos: .userInitiated).async {
             var error: NSDictionary?
@@ -118,17 +120,39 @@ enum TrashController {
             guard let error else { return }
             let detail = error[NSAppleScript.errorMessage] as? String ?? "Unbekannter Fehler"
             Task { @MainActor in
-                showError(failure, detail: "Erlaube Tenbar die Steuerung von „Finder“ unter Datenschutz & Sicherheit → Automation. (\(detail))")
+                showError(failure, detail: "Erlaube Tenbar die Steuerung von „Finder“ unter Datenschutz & Sicherheit → Automation. (\(detail))", on: displayID)
             }
         }
     }
 
-    private static func showError(_ message: String, detail: String) {
+    private static func showError(_ message: String, detail: String, on displayID: CGDirectDisplayID) {
         let alert = NSAlert()
         alert.messageText = message
         alert.informativeText = detail
         alert.alertStyle = .warning
+        run(alert, on: displayID)
+    }
+
+    /// Shows the alert with the trash icon, centered on the display of the taskbar it came from
+    /// (NSAlert would otherwise pick the main screen).
+    @discardableResult
+    private static func run(_ alert: NSAlert, on displayID: CGDirectDisplayID) -> NSApplication.ModalResponse {
+        alert.icon = NSImage(named: TrashState.shared.count > 0 ? NSImage.trashFullName : NSImage.trashEmptyName)
+        alert.layout()
+        place(alert.window, on: displayID)
+        // runModal may re-center the window on the main screen, so place it again once the modal loop runs.
+        let window = alert.window
+        RunLoop.main.perform(inModes: [.modalPanel]) { MainActor.assumeIsolated { place(window, on: displayID) } }
         NSApp.activate()
-        alert.runModal()
+        return alert.runModal()
+    }
+
+    private static func place(_ window: NSWindow, on displayID: CGDirectDisplayID) {
+        guard let screen = NSScreen.with(displayID: displayID) else { return }
+        let area = screen.visibleFrame
+        window.setFrameOrigin(NSPoint(
+            x: area.midX - window.frame.width / 2,
+            y: area.minY + (area.height - window.frame.height) * 0.6
+        ))
     }
 }

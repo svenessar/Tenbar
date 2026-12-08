@@ -35,6 +35,7 @@ final class AppCatalog: ObservableObject {
         didSet { preferences.showLabels = showLabels }
     }
     @Published private var clockHiddenDisplays: Set<String>
+    @Published private var trashHiddenDisplays: Set<String>
     /// Order of running, unpinned apps (in memory only, like Windows 10).
     @Published private(set) var unpinnedOrder: [String] = []
 
@@ -69,6 +70,7 @@ final class AppCatalog: ObservableObject {
         self.combineMode = preferences.combineMode
         self.showLabels = preferences.showLabels
         self.clockHiddenDisplays = preferences.clockHiddenDisplays
+        self.trashHiddenDisplays = preferences.trashHiddenDisplays
     }
 
     func showsClock(forDisplay key: String) -> Bool {
@@ -78,6 +80,15 @@ final class AppCatalog: ObservableObject {
     func setShowsClock(_ shows: Bool, forDisplay key: String) {
         preferences.setShowsClock(shows, forDisplay: key)
         clockHiddenDisplays = preferences.clockHiddenDisplays
+    }
+
+    func showsTrash(forDisplay key: String) -> Bool {
+        !trashHiddenDisplays.contains(key)
+    }
+
+    func setShowsTrash(_ shows: Bool, forDisplay key: String) {
+        preferences.setShowsTrash(shows, forDisplay: key)
+        trashHiddenDisplays = preferences.trashHiddenDisplays
     }
 
     func startMenuSize(forDisplay key: String) -> StartMenuSize {
