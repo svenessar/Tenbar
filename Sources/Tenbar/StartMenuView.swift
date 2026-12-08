@@ -461,7 +461,9 @@ struct StartMenuView: View {
 
     private func run(_ action: PowerAction) {
         menu.close()
-        if let error = PowerController.perform(action) { catalog.statusMessage = error }
+        Task { @MainActor in
+            if let error = await PowerController.perform(action) { catalog.statusMessage = error }
+        }
     }
 }
 
