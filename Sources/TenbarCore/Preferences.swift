@@ -21,6 +21,8 @@ public struct Preferences {
         static let startLayoutPerDisplay = "StartLayoutPerDisplay"
         static let clockHiddenDisplays = "ClockHiddenDisplays"
         static let trashHiddenDisplays = "TrashHiddenDisplays"
+        static let miniPlayerHiddenDisplays = "MiniPlayerHiddenDisplays"
+        static let savedVideos = "SavedVideos"
         static let appDisplayBindings = "AppDisplayBindings"
         static let startupApps = "StartupApps"
 
@@ -193,6 +195,28 @@ public struct Preferences {
         var hidden = trashHiddenDisplays
         if shows { hidden.remove(key) } else { hidden.insert(key) }
         trashHiddenDisplays = hidden
+    }
+
+    /// Displays whose taskbar hides the YouTube mini player button. The button is shown by default.
+    public var miniPlayerHiddenDisplays: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.miniPlayerHiddenDisplays) ?? []) }
+        nonmutating set { defaults.set(newValue.sorted(), forKey: Key.miniPlayerHiddenDisplays) }
+    }
+
+    public func showsMiniPlayer(forDisplay key: String) -> Bool {
+        !miniPlayerHiddenDisplays.contains(key)
+    }
+
+    public func setShowsMiniPlayer(_ shows: Bool, forDisplay key: String) {
+        var hidden = miniPlayerHiddenDisplays
+        if shows { hidden.remove(key) } else { hidden.insert(key) }
+        miniPlayerHiddenDisplays = hidden
+    }
+
+    /// Videos saved in the mini player, in the order they were saved.
+    public var savedVideos: [SavedVideo] {
+        get { defaults.data(forKey: Key.savedVideos).flatMap { try? JSONDecoder().decode([SavedVideo].self, from: $0) } ?? [] }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.savedVideos) }
     }
 
     /// App key → display key: new windows of these apps always go to that display.

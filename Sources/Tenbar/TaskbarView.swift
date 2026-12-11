@@ -51,6 +51,9 @@ struct TaskbarView: View {
                 return true
             } isTargeted: { dropAtEnd = $0 }
             if !tracker.hasPermission { permissionButton }
+            if catalog.showsMiniPlayer(forDisplay: displayKey) {
+                MiniPlayerButton(displayID: displayID)
+            }
             if catalog.showsTrash(forDisplay: displayKey) {
                 TrashButton(displayID: displayID)
             }
@@ -117,6 +120,13 @@ struct TaskbarView: View {
         Toggle("Papierkorb auf diesem Bildschirm anzeigen", isOn: Binding(
             get: { catalog.showsTrash(forDisplay: displayKey) },
             set: { catalog.setShowsTrash($0, forDisplay: displayKey) }
+        ))
+        Toggle("YouTube-Miniplayer auf diesem Bildschirm anzeigen", isOn: Binding(
+            get: { catalog.showsMiniPlayer(forDisplay: displayKey) },
+            set: { shows in
+                if !shows, MiniPlayer.shared.openDisplayID == displayID { MiniPlayer.shared.close() }
+                catalog.setShowsMiniPlayer(shows, forDisplay: displayKey)
+            }
         ))
         Button("Startmenü-Größe zurücksetzen") {
             startMenu.resetSize(forDisplay: displayID)

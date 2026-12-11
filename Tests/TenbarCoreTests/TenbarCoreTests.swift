@@ -361,6 +361,19 @@ import Testing
         #expect(prefs.showsTrash(forDisplay: "A"))
     }
 
+    @Test func miniPlayerVisibilityIsPersistedPerDisplay() {
+        let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
+        let prefs = Preferences(defaults: defaults)
+        #expect(prefs.showsMiniPlayer(forDisplay: "A"))
+        prefs.setShowsMiniPlayer(false, forDisplay: "A")
+        #expect(!prefs.showsMiniPlayer(forDisplay: "A"))
+        #expect(prefs.showsMiniPlayer(forDisplay: "B"))
+        #expect(prefs.showsTrash(forDisplay: "A"))
+        #expect(!Preferences(defaults: defaults).showsMiniPlayer(forDisplay: "A"))
+        prefs.setShowsMiniPlayer(true, forDisplay: "A")
+        #expect(prefs.showsMiniPlayer(forDisplay: "A"))
+    }
+
     @Test func scaleIsPersistedPerDisplayAndClamped() {
         let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
         let prefs = Preferences(defaults: defaults)
@@ -738,5 +751,69 @@ import Testing
     @Test func maximizedWindowBelowMenuBarIsNotFullScreen() {
         let windows = [CGRect(x: 0, y: 25, width: 1920, height: 1055)]
         #expect(ScreenGeometry.fullScreenIndices(screens: screens, windows: windows).isEmpty)
+    }
+}
+
+@Suite struct YouTubeLinkTests {
+    @Test(arguments: [
+        "https://www.youtube.com/watch?v=UPwt7q9ME_U",
+        "https://www.youtube.com/watch?list=PL1&v=UPwt7q9ME_U&t=42s",
+        "  youtube.com/watch?v=UPwt7q9ME_U\n",
+        "https://m.youtube.com/watch?v=UPwt7q9ME_U",
+        "https://music.youtube.com/watch?v=UPwt7q9ME_U&si=abc",
+        "https://youtu.be/UPwt7q9ME_U?si=xyz",
+        "https://www.youtube.com/shorts/UPwt7q9ME_U",
+        "https://www.youtube.com/embed/UPwt7q9ME_U",
+        "https://www.youtube-nocookie.com/embed/UPwt7q9ME_U",
+        "https://www.youtube.com/live/UPwt7q9ME_U?feature=share",
+        "UPwt7q9ME_U",
+    ])
+    func extractsVideoID(_ link: String) {
+        #expect(YouTubeLink.videoID(from: link) == "UPwt7q9ME_U")
+    }
+
+    @Test(arguments: [
+        "",
+        "https://www.youtube.com/",
+        "https://www.youtube.com/watch?v=short",
+        "https://www.youtube.com/watch?v=UPwt7q9ME_U'x",
+        "https://example.com/watch?v=UPwt7q9ME_U",
+        "https://notyoutube.com/watch?v=UPwt7q9ME_U",
+        "https://www.youtube.com/@channel",
+        "UPwt7q9ME_",
+    ])
+    func rejectsOtherInput(_ link: String) {
+        #expect(YouTubeLink.videoID(from: link) == nil)
+    }
+}
+
+@Suite struct SavedVideoTests {
+    @Test func savesUpdatesAndRemoves() {
+        var videos: [SavedVideo] = []
+        videos.save(SavedVideo(id: "AAAAAAAAAAA", title: "A"))
+        videos.save(SavedVideo(id: "BBBBBBBBBBB", title: "B"))
+        videos.save(SavedVideo(id: "AAAAAAAAAAA", title: "A neu"))
+        #expect(videos == [SavedVideo(id: "AAAAAAAAAAA", title: "A neu"), SavedVideo(id: "BBBBBBBBBBB", title: "B")])
+        #expect(videos.contains(videoID: "BBBBBBBBBBB"))
+        videos.remove(videoID: "AAAAAAAAAAA")
+        #expect(videos.map(\.id) == ["BBBBBBBBBBB"])
+        #expect(!videos.contains(videoID: "AAAAAAAAAAA"))
+    }
+
+    @Test func nextWrapsAroundAndStartsWithFirst() {
+        let videos = [SavedVideo(id: "AAAAAAAAAAA", title: "A"), SavedVideo(id: "BBBBBBBBBBB", title: "B")]
+        #expect(videos.next(after: "AAAAAAAAAAA")?.id == "BBBBBBBBBBB")
+        #expect(videos.next(after: "BBBBBBBBBBB")?.id == "AAAAAAAAAAA")
+        #expect(videos.next(after: "CCCCCCCCCCC")?.id == "AAAAAAAAAAA")
+        #expect(videos.next(after: nil)?.id == "AAAAAAAAAAA")
+        #expect([SavedVideo]().next(after: "AAAAAAAAAAA") == nil)
+    }
+
+    @Test func isPersisted() {
+        let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
+        let prefs = Preferences(defaults: defaults)
+        #expect(prefs.savedVideos.isEmpty)
+        prefs.savedVideos = [SavedVideo(id: "UPwt7q9ME_U", title: "Unfold")]
+        #expect(Preferences(defaults: defaults).savedVideos == [SavedVideo(id: "UPwt7q9ME_U", title: "Unfold")])
     }
 }

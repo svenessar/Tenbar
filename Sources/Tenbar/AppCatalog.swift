@@ -34,6 +34,7 @@ final class AppCatalog: ObservableObject {
     @Published private var showLabelsByDisplay: [String: Bool]
     @Published private var clockHiddenDisplays: Set<String>
     @Published private var trashHiddenDisplays: Set<String>
+    @Published private var miniPlayerHiddenDisplays: Set<String>
     /// Order of running, unpinned apps (in memory only, like Windows 10).
     @Published private(set) var unpinnedOrder: [String] = []
     /// Apps opened right after Tenbar starts.
@@ -71,6 +72,7 @@ final class AppCatalog: ObservableObject {
         self.showLabelsByDisplay = preferences.showLabelsByDisplay
         self.clockHiddenDisplays = preferences.clockHiddenDisplays
         self.trashHiddenDisplays = preferences.trashHiddenDisplays
+        self.miniPlayerHiddenDisplays = preferences.miniPlayerHiddenDisplays
         self.startupApps = preferences.startupApps
     }
 
@@ -155,6 +157,15 @@ final class AppCatalog: ObservableObject {
     func setShowsTrash(_ shows: Bool, forDisplay key: String) {
         preferences.setShowsTrash(shows, forDisplay: key)
         trashHiddenDisplays = preferences.trashHiddenDisplays
+    }
+
+    func showsMiniPlayer(forDisplay key: String) -> Bool {
+        !miniPlayerHiddenDisplays.contains(key)
+    }
+
+    func setShowsMiniPlayer(_ shows: Bool, forDisplay key: String) {
+        preferences.setShowsMiniPlayer(shows, forDisplay: key)
+        miniPlayerHiddenDisplays = preferences.miniPlayerHiddenDisplays
     }
 
     func startMenuSize(forDisplay key: String) -> StartMenuSize {
