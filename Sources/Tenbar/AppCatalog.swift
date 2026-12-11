@@ -38,6 +38,8 @@ final class AppCatalog: ObservableObject {
     @Published private var trashHiddenDisplays: Set<String>
     /// Order of running, unpinned apps (in memory only, like Windows 10).
     @Published private(set) var unpinnedOrder: [String] = []
+    /// Apps opened right after Tenbar starts.
+    @Published private(set) var startupApps: [String]
 
     private let preferences: Preferences
     private var isScanning = false
@@ -71,6 +73,48 @@ final class AppCatalog: ObservableObject {
         self.showLabels = preferences.showLabels
         self.clockHiddenDisplays = preferences.clockHiddenDisplays
         self.trashHiddenDisplays = preferences.trashHiddenDisplays
+        self.startupApps = preferences.startupApps
+    }
+
+    func isStartupApp(_ appKey: String) -> Bool {
+        startupApps.contains(appKey)
+    }
+
+    func toggleStartupApp(_ appKey: String) {
+        if let index = startupApps.firstIndex(of: appKey) {
+            startupApps.remove(at: index)
+        } else {
+            startupApps.append(appKey)
+        }
+        preferences.startupApps = startupApps
+    }
+
+    /// Display name of an app key, also for apps the catalog hasn't scanned (yet).
+    func name(forAppKey appKey: String) -> String {
+        if let app = app(id: appKey) { return app.name }
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: appKey) {
+            return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+        }
+        return appKey
+    }
+
+    /// Opens the startup apps that aren't running yet, in the background.
+    /// Waits a little, so apps like Teams don't start while the login session is still settling.
+    func launchStartupApps(after delay: Duration = .seconds(3)) {
+        let keys = startupApps
+        guard !keys.isEmpty else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self else { return }
+            for key in keys where NSRunningApplication.runningApplications(withBundleIdentifier: key).isEmpty {
+                guard let url = self.app(id: key)?.url ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: key) else {
+                    uiLog.notice("startup app not found \(key, privacy: .public)")
+                    continue
+                }
+                uiLog.notice("startup launch \(key, privacy: .public)")
+                self.open(url, name: self.name(forAppKey: key), activates: false)
+            }
+        }
     }
 
     func showsClock(forDisplay key: String) -> Bool {
@@ -270,10 +314,10 @@ final class AppCatalog: ObservableObject {
         }
     }
 
-    private func open(_ url: URL, name: String) {
+    private func open(_ url: URL, name: String, activates: Bool = true) {
         statusMessage = ""
         let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = true
+        configuration.activates = activates
         NSWorkspace.shared.openApplication(at: url, configuration: configuration) { [weak self] _, error in
             guard let error else { return }
             let message = "„\(name)“ konnte nicht geöffnet werden: \(error.localizedDescription)"

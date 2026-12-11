@@ -20,6 +20,8 @@ public struct Preferences {
         static let startLayoutPerDisplay = "StartLayoutPerDisplay"
         static let clockHiddenDisplays = "ClockHiddenDisplays"
         static let trashHiddenDisplays = "TrashHiddenDisplays"
+        static let appDisplayBindings = "AppDisplayBindings"
+        static let startupApps = "StartupApps"
 
         static func pinnedAppIDs(_ location: PinLocation) -> String {
             switch location {
@@ -174,5 +176,23 @@ public struct Preferences {
         var hidden = trashHiddenDisplays
         if shows { hidden.remove(key) } else { hidden.insert(key) }
         trashHiddenDisplays = hidden
+    }
+
+    /// App key → display key: new windows of these apps always go to that display.
+    public var appDisplayBindings: [String: String] {
+        get { defaults.dictionary(forKey: Key.appDisplayBindings) as? [String: String] ?? [:] }
+        nonmutating set { defaults.set(newValue, forKey: Key.appDisplayBindings) }
+    }
+
+    public func setBoundDisplay(_ display: String?, forApp appKey: String) {
+        var all = appDisplayBindings
+        all[appKey] = display
+        appDisplayBindings = all
+    }
+
+    /// Apps Tenbar opens right after it starts, in this order.
+    public var startupApps: [String] {
+        get { defaults.stringArray(forKey: Key.startupApps) ?? [] }
+        nonmutating set { defaults.set(newValue, forKey: Key.startupApps) }
     }
 }

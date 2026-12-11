@@ -157,6 +157,14 @@ struct TaskbarItemButton: View {
             Button(pinned ? "Von Taskleiste lösen" : "An Taskleiste anheften") {
                 catalog.togglePin(item.appKey, .taskbar(display: displayKey))
             }
+            Toggle("An diesen Bildschirm binden", isOn: Binding(
+                get: { tracker.boundDisplayKey(appKey: item.appKey) == displayKey },
+                set: { tracker.bind(appKey: item.appKey, toDisplay: $0 ? displayKey : nil) }
+            ))
+            Toggle("Mit Tenbar starten", isOn: Binding(
+                get: { catalog.isStartupApp(item.appKey) },
+                set: { _ in catalog.toggleStartupApp(item.appKey) }
+            ))
         }
         if let first = windows.first {
             Divider()

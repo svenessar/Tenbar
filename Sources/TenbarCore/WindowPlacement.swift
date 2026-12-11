@@ -39,6 +39,39 @@ public enum WindowPlacement {
     }
 }
 
+/// Keeps new windows of apps bound to a display on that display. Apps often restore their own saved
+/// position right after creating a window, so new windows are watched (and moved back) for `grace` seconds.
+public struct BoundWindows<WindowID: Hashable, Display: Hashable> {
+    public var grace: TimeInterval = 4
+    private var known: Set<WindowID> = []
+    private var watching: [WindowID: Date] = [:]
+
+    public init() {}
+
+    public var isWatching: Bool { !watching.isEmpty }
+
+    /// Watches windows again, e.g. the existing windows of an app that was just bound.
+    public mutating func watch(_ ids: some Sequence<WindowID>, now: Date = Date()) {
+        for id in ids { watching[id] = now.addingTimeInterval(grace) }
+    }
+
+    /// `windows`: all current windows. `bindings`: app key → display (connected displays only).
+    /// Returns watched windows of bound apps that are not on their display.
+    public mutating func moves(
+        windows: [(id: WindowID, appKey: String, display: Display?)], bindings: [String: Display], now: Date = Date()
+    ) -> [(id: WindowID, display: Display)] {
+        for window in windows where !known.contains(window.id) && bindings[window.appKey] != nil {
+            watching[window.id] = now.addingTimeInterval(grace)
+        }
+        known = Set(windows.map(\.id))
+        watching = watching.filter { known.contains($0.key) && $0.value >= now }
+        return windows.compactMap { window in
+            guard watching[window.id] != nil, let target = bindings[window.appKey], window.display != target else { return nil }
+            return (window.id, target)
+        }
+    }
+}
+
 /// Remembers "this app was opened from display X" and decides which new windows to move there.
 public struct PlacementRequests<WindowID: Hashable, Display: Hashable> {
     struct Request {

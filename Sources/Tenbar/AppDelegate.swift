@@ -13,5 +13,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         catalog.rescan()
         tracker.start()
         taskbars.start()
+        catalog.launchStartupApps()
     }
 }

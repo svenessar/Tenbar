@@ -450,6 +450,10 @@ struct StartMenuView: View {
         Button(catalog.isPinned(app.id, to: .taskbar(display: displayKey)) ? "Von Taskleiste lösen" : "An Taskleiste anheften") {
             catalog.togglePin(app.id, .taskbar(display: displayKey))
         }
+        Toggle("Mit Tenbar starten", isOn: Binding(
+            get: { catalog.isStartupApp(app.id) },
+            set: { _ in catalog.toggleStartupApp(app.id) }
+        ))
     }
 
     private func launch(_ app: InstalledApp) {

@@ -47,6 +47,9 @@ final class WindowTracker: ObservableObject {
     /// Frame a window kept after a failed fit (e.g. fixed size), so it isn't retried until it changes.
     private var unfittable: [AXElementKey: CGRect] = [:]
     private var fitRetryPending = false
+    private var boundWindows = BoundWindows<UUID, CGDirectDisplayID>()
+    /// App key → stable display key, see `bind(appKey:toDisplay:)`.
+    @Published private(set) var displayBindings: [String: String]
 
     @Published var keepWindowsAboveBar: Bool {
         didSet {
@@ -58,6 +61,7 @@ final class WindowTracker: ObservableObject {
 
     init() {
         keepWindowsAboveBar = preferences.keepWindowsAboveBar
+        displayBindings = preferences.appDisplayBindings
     }
 
     func start() {
@@ -248,12 +252,18 @@ final class WindowTracker: ObservableObject {
 
     /// After opening `appKey` from a taskbar or start menu on `displayID`, its windows go to that display:
     /// the window that comes to front (also an existing one, e.g. from another Space) and new ones.
-    func expectNewWindow(appKey: String, on displayID: CGDirectDisplayID) {
+    func expectNewWindow(appKey: String, on requested: CGDirectDisplayID) {
+        // A bound app always opens on its display, wherever it was started from.
+        let displayID = boundDisplays()[appKey] ?? requested
         let existing = windows.filter { $0.appKey == appKey }
         placements.expect(appKey: appKey, on: displayID, knownWindows: Set(existing.map(\.id)))
         frontRequests[appKey] = (displayID, Date().addingTimeInterval(6))
         uiLog.notice("place expect app=\(appKey, privacy: .public) display=\(displayID) existing=\(existing.count)")
-        // Poll quickly while waiting, so the window doesn't visibly jump late.
+        startPlacementPolling()
+    }
+
+    /// Poll quickly while waiting, so the window doesn't visibly jump late.
+    private func startPlacementPolling() {
         if placementTimer == nil {
             placementTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.refresh() }
@@ -261,7 +271,44 @@ final class WindowTracker: ObservableObject {
         }
     }
 
+    func boundDisplayKey(appKey: String) -> String? {
+        displayBindings[appKey]
+    }
+
+    /// Binds an app to a display (nil removes the binding). Its windows move there now, and new ones follow.
+    func bind(appKey: String, toDisplay displayKey: String?) {
+        preferences.setBoundDisplay(displayKey, forApp: appKey)
+        displayBindings = preferences.appDisplayBindings
+        uiLog.notice("bind app=\(appKey, privacy: .public) display=\(displayKey ?? "nil", privacy: .public)")
+        guard displayKey != nil else { return }
+        boundWindows.watch(windows.filter { $0.appKey == appKey }.map(\.id))
+        scheduleRefresh()
+    }
+
+    /// Bindings resolved to connected displays.
+    private func boundDisplays() -> [String: CGDirectDisplayID] {
+        guard !displayBindings.isEmpty else { return [:] }
+        let byKey = Dictionary(NSScreen.screens.map { (stableDisplayKey($0.displayID), $0.displayID) },
+                               uniquingKeysWith: { first, _ in first })
+        return displayBindings.compactMapValues { byKey[$0] }
+    }
+
+    private func placeBoundWindows() {
+        let moves = boundWindows.moves(windows: windows.map { ($0.id, $0.appKey, $0.displayID) }, bindings: boundDisplays())
+        if boundWindows.isWatching { startPlacementPolling() }
+        // Don't fight the user dragging a new window away.
+        guard !moves.isEmpty, NSEvent.pressedMouseButtons & 1 == 0 else { return }
+        var moved = false
+        for move in moves {
+            guard let window = windows.first(where: { $0.id == move.id }), !window.isMinimized else { continue }
+            moveWindow(window.element, appKey: window.appKey, to: move.display)
+            moved = true
+        }
+        if moved { scheduleRefresh() }
+    }
+
     private func placeNewWindows() {
+        placeBoundWindows()
         moveFrontWindows()
         if !placements.isEmpty {
             let moves = placements.place(windows: windows.map { ($0.id, $0.appKey, $0.displayID) })
@@ -271,7 +318,7 @@ final class WindowTracker: ObservableObject {
             }
             if !moves.isEmpty { scheduleRefresh() }
         }
-        if placements.isEmpty && frontRequests.isEmpty {
+        if placements.isEmpty && frontRequests.isEmpty && !boundWindows.isWatching {
             placementTimer?.invalidate()
             placementTimer = nil
         }

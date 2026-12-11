@@ -133,6 +133,17 @@ struct TaskbarView: View {
         Button("Startmenü-Größe zurücksetzen") {
             startMenu.resetSize(forDisplay: displayID)
         }
+        Menu("Mit Tenbar starten") {
+            if catalog.startupApps.isEmpty {
+                Text("Keine Apps – Rechtsklick auf eine App → „Mit Tenbar starten“")
+            }
+            ForEach(catalog.startupApps, id: \.self) { key in
+                Toggle(catalog.name(forAppKey: key), isOn: Binding(
+                    get: { catalog.isStartupApp(key) },
+                    set: { _ in catalog.toggleStartupApp(key) }
+                ))
+            }
+        }
         Divider()
         Button("Tenbar beenden") { NSApp.terminate(nil) }
     }

@@ -373,6 +373,45 @@ import Testing
     @Test func onlySessionEndingActionsSkipReopen() {
         #expect(PowerAction.allCases.filter(\.endsSession) == [.logOut, .restart, .shutDown])
     }
+
+    @Test func displayBindingsAndStartupAppsPersist() {
+        let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
+        let prefs = Preferences(defaults: defaults)
+        #expect(prefs.appDisplayBindings.isEmpty)
+        #expect(prefs.startupApps.isEmpty)
+        prefs.setBoundDisplay("A", forApp: "com.microsoft.teams2")
+        prefs.setBoundDisplay("B", forApp: "com.apple.mail")
+        prefs.setBoundDisplay(nil, forApp: "com.apple.mail")
+        prefs.startupApps = ["com.microsoft.teams2", "com.apple.mail"]
+        let reloaded = Preferences(defaults: defaults)
+        #expect(reloaded.appDisplayBindings == ["com.microsoft.teams2": "A"])
+        #expect(reloaded.startupApps == ["com.microsoft.teams2", "com.apple.mail"])
+    }
+}
+
+@Suite struct BoundWindowsTests {
+    let start = Date(timeIntervalSince1970: 1000)
+
+    @Test func movesNewWindowsOfBoundAppsDuringGrace() {
+        var bound = BoundWindows<Int, Int>()
+        let bindings = ["teams": 2]
+        // Window 1 already exists when the app gets watched for the first time: treated as new.
+        #expect(bound.moves(windows: [(1, "teams", 1), (2, "mail", 1)], bindings: bindings, now: start).map(\.id) == [1])
+        // App restores its own position shortly after: moved back.
+        #expect(bound.moves(windows: [(1, "teams", 1)], bindings: bindings, now: start.addingTimeInterval(2)).map(\.display) == [2])
+        // After the grace period the user may move it freely.
+        #expect(bound.moves(windows: [(1, "teams", 1)], bindings: bindings, now: start.addingTimeInterval(5)).isEmpty)
+        #expect(!bound.isWatching)
+    }
+
+    @Test func leavesWindowsOnTheirDisplayAndUnboundApps() {
+        var bound = BoundWindows<Int, Int>()
+        #expect(bound.moves(windows: [(1, "teams", 2), (2, "mail", 1)], bindings: ["teams": 2], now: start).isEmpty)
+        // Binding later doesn't move known windows unless they are watched again.
+        #expect(bound.moves(windows: [(2, "mail", 1)], bindings: ["mail": 2], now: start).isEmpty)
+        bound.watch([2], now: start)
+        #expect(bound.moves(windows: [(2, "mail", 1)], bindings: ["mail": 2], now: start).map(\.id) == [2])
+    }
 }
 
 @Suite struct AppSearchTests {
