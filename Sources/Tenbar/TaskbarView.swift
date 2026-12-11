@@ -137,11 +137,15 @@ struct TaskbarView: View {
             if catalog.startupApps.isEmpty {
                 Text("Keine Apps – Rechtsklick auf eine App → „Mit Tenbar starten“")
             }
-            ForEach(catalog.startupApps, id: \.self) { key in
-                Toggle(catalog.name(forAppKey: key), isOn: Binding(
-                    get: { catalog.isStartupApp(key) },
-                    set: { _ in catalog.toggleStartupApp(key) }
+            ForEach(catalog.startupApps, id: \.appKey) { entry in
+                Toggle(catalog.name(forAppKey: entry.appKey), isOn: Binding(
+                    get: { catalog.isStartupApp(entry.appKey) },
+                    set: { _ in catalog.toggleStartupApp(entry.appKey) }
                 ))
+            }
+            Divider()
+            Button("Startprogramme verwalten …") {
+                StartupAppsWindow.shared.show(catalog: catalog, on: displayID)
             }
         }
         Divider()

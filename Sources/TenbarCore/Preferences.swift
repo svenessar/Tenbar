@@ -190,9 +190,16 @@ public struct Preferences {
         appDisplayBindings = all
     }
 
-    /// Apps Tenbar opens right after it starts, in this order.
-    public var startupApps: [String] {
-        get { defaults.stringArray(forKey: Key.startupApps) ?? [] }
-        nonmutating set { defaults.set(newValue, forKey: Key.startupApps) }
+    /// Apps Tenbar opens after it starts, in this order. Reads the earlier plain list of app keys
+    /// (default delay each) until the list is saved again.
+    public var startupApps: [StartupApp] {
+        get {
+            if let data = defaults.data(forKey: Key.startupApps),
+               let apps = try? JSONDecoder().decode([StartupApp].self, from: data) {
+                return apps
+            }
+            return (defaults.stringArray(forKey: Key.startupApps) ?? []).map { StartupApp(appKey: $0) }
+        }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.startupApps) }
     }
 }

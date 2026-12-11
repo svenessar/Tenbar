@@ -382,10 +382,34 @@ import Testing
         prefs.setBoundDisplay("A", forApp: "com.microsoft.teams2")
         prefs.setBoundDisplay("B", forApp: "com.apple.mail")
         prefs.setBoundDisplay(nil, forApp: "com.apple.mail")
-        prefs.startupApps = ["com.microsoft.teams2", "com.apple.mail"]
+        prefs.startupApps = [StartupApp(appKey: "com.microsoft.teams2", delay: 10), StartupApp(appKey: "com.apple.mail", delay: 0)]
         let reloaded = Preferences(defaults: defaults)
         #expect(reloaded.appDisplayBindings == ["com.microsoft.teams2": "A"])
-        #expect(reloaded.startupApps == ["com.microsoft.teams2", "com.apple.mail"])
+        #expect(reloaded.startupApps == [StartupApp(appKey: "com.microsoft.teams2", delay: 10), StartupApp(appKey: "com.apple.mail", delay: 0)])
+    }
+
+    @Test func readsEarlierPlainStartupList() {
+        let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
+        defaults.set(["com.microsoft.teams2"], forKey: "StartupApps")
+        #expect(Preferences(defaults: defaults).startupApps == [StartupApp(appKey: "com.microsoft.teams2", delay: StartupApp.defaultDelay)])
+    }
+}
+
+@Suite struct StartupAppTests {
+    @Test func toggleMoveAndClamp() {
+        var apps: [StartupApp] = []
+        apps.toggle("a")
+        apps.toggle("b")
+        apps.toggle("c")
+        apps.move("c", by: -1)
+        #expect(apps.map(\.appKey) == ["a", "c", "b"])
+        apps.move("a", by: -1)
+        apps.move("b", by: 1)
+        #expect(apps.map(\.appKey) == ["a", "c", "b"])
+        apps.toggle("c")
+        #expect(apps.map(\.appKey) == ["a", "b"])
+        #expect(StartupApp(appKey: "x", delay: -5).delay == 0)
+        #expect(StartupApp(appKey: "x", delay: 9999).delay == StartupApp.delayRange.upperBound)
     }
 }
 

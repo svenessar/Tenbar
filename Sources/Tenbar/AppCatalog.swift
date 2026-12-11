@@ -39,7 +39,7 @@ final class AppCatalog: ObservableObject {
     /// Order of running, unpinned apps (in memory only, like Windows 10).
     @Published private(set) var unpinnedOrder: [String] = []
     /// Apps opened right after Tenbar starts.
-    @Published private(set) var startupApps: [String]
+    @Published private(set) var startupApps: [StartupApp]
 
     private let preferences: Preferences
     private var isScanning = false
@@ -77,16 +77,19 @@ final class AppCatalog: ObservableObject {
     }
 
     func isStartupApp(_ appKey: String) -> Bool {
-        startupApps.contains(appKey)
+        startupApps.contains(appKey: appKey)
     }
 
     func toggleStartupApp(_ appKey: String) {
-        if let index = startupApps.firstIndex(of: appKey) {
-            startupApps.remove(at: index)
-        } else {
-            startupApps.append(appKey)
-        }
-        preferences.startupApps = startupApps
+        updateStartupApps { $0.toggle(appKey) }
+    }
+
+    func updateStartupApps(_ change: (inout [StartupApp]) -> Void) {
+        var apps = startupApps
+        change(&apps)
+        guard apps != startupApps else { return }
+        startupApps = apps
+        preferences.startupApps = apps
     }
 
     /// Display name of an app key, also for apps the catalog hasn't scanned (yet).
@@ -98,23 +101,35 @@ final class AppCatalog: ObservableObject {
         return appKey
     }
 
-    /// Opens the startup apps that aren't running yet, in the background.
-    /// Waits a little, so apps like Teams don't start while the login session is still settling.
-    func launchStartupApps(after delay: Duration = .seconds(3)) {
-        let keys = startupApps
-        guard !keys.isEmpty else { return }
+    func icon(forAppKey appKey: String) -> NSImage? {
+        if let app = app(id: appKey) { return icon(for: app) }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: appKey).map { NSWorkspace.shared.icon(forFile: $0.path) }
+    }
+
+    /// Opens the startup apps one after another in the background. Before each app Tenbar waits its delay,
+    /// counted from the previous start. Apps that are already running are skipped without waiting.
+    func launchStartupApps() {
+        let apps = startupApps
+        guard !apps.isEmpty else { return }
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: delay)
-            guard let self else { return }
-            for key in keys where NSRunningApplication.runningApplications(withBundleIdentifier: key).isEmpty {
-                guard let url = self.app(id: key)?.url ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: key) else {
-                    uiLog.notice("startup app not found \(key, privacy: .public)")
+            for entry in apps {
+                guard Self.isRunning(entry.appKey) == false else { continue }
+                try? await Task.sleep(for: .milliseconds(Int(entry.delay * 1000)))
+                guard let self else { return }
+                guard !Self.isRunning(entry.appKey) else { continue }
+                guard let url = self.app(id: entry.appKey)?.url
+                        ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: entry.appKey) else {
+                    uiLog.notice("startup app not found \(entry.appKey, privacy: .public)")
                     continue
                 }
-                uiLog.notice("startup launch \(key, privacy: .public)")
-                self.open(url, name: self.name(forAppKey: key), activates: false)
+                uiLog.notice("startup launch \(entry.appKey, privacy: .public) after \(entry.delay)s")
+                self.open(url, name: self.name(forAppKey: entry.appKey), activates: false)
             }
         }
+    }
+
+    private static func isRunning(_ appKey: String) -> Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: appKey).isEmpty
     }
 
     func showsClock(forDisplay key: String) -> Bool {
