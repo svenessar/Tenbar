@@ -220,6 +220,10 @@ import Testing
         #expect(preferences.showLabels)
         preferences.showLabels = false
         #expect(Preferences(defaults: defaults).showLabels == false)
+        #expect(!preferences.showsLabels(forDisplay: "A"))
+        preferences.setShowsLabels(true, forDisplay: "A")
+        #expect(Preferences(defaults: defaults).showsLabels(forDisplay: "A"))
+        #expect(!preferences.showsLabels(forDisplay: "B"))
     }
 }
 

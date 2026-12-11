@@ -10,6 +10,7 @@ public struct Preferences {
     private enum Key {
         static let combineMode = "CombineMode"
         static let showLabels = "ShowLabels"
+        static let showLabelsByDisplay = "ShowLabelsByDisplay"
         static let keepWindowsAboveBar = "KeepWindowsAboveBar"
         static let startMenuSizes = "StartMenuSizes"
         static let startAllAppsHiddenDisplays = "StartAllAppsHiddenDisplays"
@@ -65,10 +66,26 @@ public struct Preferences {
         nonmutating set { defaults.set(newValue.rawValue, forKey: Key.combineMode) }
     }
 
-    /// Show names next to icons of running apps. Defaults to true.
+    /// Show names next to icons of running apps. Default for displays without their own setting; defaults to true.
     public var showLabels: Bool {
         get { defaults.object(forKey: Key.showLabels) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: Key.showLabels) }
+    }
+
+    /// Per-display label setting (display key → shown). Displays without an entry use `showLabels`.
+    public var showLabelsByDisplay: [String: Bool] {
+        get { defaults.dictionary(forKey: Key.showLabelsByDisplay) as? [String: Bool] ?? [:] }
+        nonmutating set { defaults.set(newValue, forKey: Key.showLabelsByDisplay) }
+    }
+
+    public func showsLabels(forDisplay key: String) -> Bool {
+        showLabelsByDisplay[key] ?? showLabels
+    }
+
+    public func setShowsLabels(_ shows: Bool, forDisplay key: String) {
+        var all = showLabelsByDisplay
+        all[key] = shows
+        showLabelsByDisplay = all
     }
 
     /// Move and shrink windows so they don't reach behind the taskbar. Defaults to true.

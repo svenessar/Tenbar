@@ -24,7 +24,7 @@ struct TaskbarItemButton: View {
             help: windows.count == 1 ? windows[0].title : appName,
             action: click
         ) {
-            if windows.isEmpty || !catalog.showLabels { iconOnlyLabel } else { namedLabel }
+            if windows.isEmpty || !catalog.showsLabels(forDisplay: displayKey) { iconOnlyLabel } else { namedLabel }
         }
         .overlay(alignment: .leading) {
             if isDropTarget { DropMarker().offset(x: -2) }

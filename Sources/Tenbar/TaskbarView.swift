@@ -106,10 +106,10 @@ struct TaskbarView: View {
     /// Taskbar settings, opened by right-clicking the start button or empty taskbar space.
     @ViewBuilder
     private var settingsMenu: some View {
-        Picker("Taskleisten-Schaltflächen", selection: $catalog.combineMode) {
-            ForEach(CombineMode.allCases) { Text($0.title).tag($0) }
-        }
-        Toggle("Beschriftungen anzeigen", isOn: $catalog.showLabels)
+        Toggle("Beschriftungen auf diesem Bildschirm anzeigen", isOn: Binding(
+            get: { catalog.showsLabels(forDisplay: displayKey) },
+            set: { catalog.setShowsLabels($0, forDisplay: displayKey) }
+        ))
         Toggle("Uhr auf diesem Bildschirm anzeigen", isOn: Binding(
             get: { catalog.showsClock(forDisplay: displayKey) },
             set: { catalog.setShowsClock($0, forDisplay: displayKey) }
@@ -118,35 +118,11 @@ struct TaskbarView: View {
             get: { catalog.showsTrash(forDisplay: displayKey) },
             set: { catalog.setShowsTrash($0, forDisplay: displayKey) }
         ))
-        Toggle("Fenster über der Taskleiste halten", isOn: $tracker.keepWindowsAboveBar)
-        Picker("Startmenü-Kacheln", selection: Binding(
-            get: { catalog.startLayoutPerDisplay },
-            set: { catalog.setStartLayoutPerDisplay($0, from: displayKey) }
-        )) {
-            Text("Pro Bildschirm eigene").tag(true)
-            Text("Auf allen Bildschirmen gleich").tag(false)
-        }
-        Toggle("„Alle Apps“ im Startmenü anzeigen", isOn: Binding(
-            get: { catalog.startShowsAllApps(forDisplay: displayKey) },
-            set: { startMenu.setShowsAllApps($0, forDisplay: displayID) }
-        ))
         Button("Startmenü-Größe zurücksetzen") {
             startMenu.resetSize(forDisplay: displayID)
         }
-        Menu("Mit Tenbar starten") {
-            if catalog.startupApps.isEmpty {
-                Text("Keine Apps – Rechtsklick auf eine App → „Mit Tenbar starten“")
-            }
-            ForEach(catalog.startupApps, id: \.appKey) { entry in
-                Toggle(catalog.name(forAppKey: entry.appKey), isOn: Binding(
-                    get: { catalog.isStartupApp(entry.appKey) },
-                    set: { _ in catalog.toggleStartupApp(entry.appKey) }
-                ))
-            }
-            Divider()
-            Button("Startprogramme verwalten …") {
-                StartupAppsWindow.shared.show(catalog: catalog, on: displayID)
-            }
+        Button("Einstellungen …") {
+            SettingsWindow.shared.show(catalog: catalog, tracker: tracker, startMenu: startMenu, on: displayID)
         }
         Divider()
         Button("Tenbar beenden") { NSApp.terminate(nil) }

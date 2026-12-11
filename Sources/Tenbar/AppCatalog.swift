@@ -31,9 +31,7 @@ final class AppCatalog: ObservableObject {
     @Published var combineMode: CombineMode {
         didSet { preferences.combineMode = combineMode }
     }
-    @Published var showLabels: Bool {
-        didSet { preferences.showLabels = showLabels }
-    }
+    @Published private var showLabelsByDisplay: [String: Bool]
     @Published private var clockHiddenDisplays: Set<String>
     @Published private var trashHiddenDisplays: Set<String>
     /// Order of running, unpinned apps (in memory only, like Windows 10).
@@ -70,7 +68,7 @@ final class AppCatalog: ObservableObject {
             self.startLayout = StartLayout()
         }
         self.combineMode = preferences.combineMode
-        self.showLabels = preferences.showLabels
+        self.showLabelsByDisplay = preferences.showLabelsByDisplay
         self.clockHiddenDisplays = preferences.clockHiddenDisplays
         self.trashHiddenDisplays = preferences.trashHiddenDisplays
         self.startupApps = preferences.startupApps
@@ -130,6 +128,15 @@ final class AppCatalog: ObservableObject {
 
     private static func isRunning(_ appKey: String) -> Bool {
         !NSRunningApplication.runningApplications(withBundleIdentifier: appKey).isEmpty
+    }
+
+    func showsLabels(forDisplay key: String) -> Bool {
+        showLabelsByDisplay[key] ?? preferences.showLabels
+    }
+
+    func setShowsLabels(_ shows: Bool, forDisplay key: String) {
+        preferences.setShowsLabels(shows, forDisplay: key)
+        showLabelsByDisplay = preferences.showLabelsByDisplay
     }
 
     func showsClock(forDisplay key: String) -> Bool {
