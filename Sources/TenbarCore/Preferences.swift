@@ -27,6 +27,7 @@ public struct Preferences {
         static let startupApps = "StartupApps"
         static let hiddenPowerActions = "HiddenPowerActions"
         static let powerMenuShowsQuit = "PowerMenuShowsQuit"
+        static let powerButtonMode = "PowerButtonMode"
 
         static func pinnedAppIDs(_ location: PinLocation) -> String {
             switch location {
@@ -235,6 +236,12 @@ public struct Preferences {
     public var powerMenuShowsQuit: Bool {
         get { defaults.object(forKey: Key.powerMenuShowsQuit) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: Key.powerMenuShowsQuit) }
+    }
+
+    /// Power button shows the menu (default) or runs one entry directly.
+    public var powerButtonMode: PowerButtonMode {
+        get { defaults.string(forKey: Key.powerButtonMode).map(PowerButtonMode.init(rawValue:)) ?? .menu }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.powerButtonMode) }
     }
 
     /// Videos saved in the mini player, in the order they were saved.

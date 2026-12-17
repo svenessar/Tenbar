@@ -63,7 +63,15 @@ struct SettingsView: View {
                 }
                 Toggle("„Alle Apps“ im Startmenü anzeigen", isOn: allAppsBinding)
             }
-            Section("Ein/Aus-Menü") {
+            Section {
+                Picker("Ein/Aus-Knopf", selection: Binding(
+                    get: { catalog.powerButtonMode },
+                    set: { catalog.setPowerButtonMode($0) }
+                )) {
+                    ForEach(PowerButtonMode.allCases, id: \.self) { mode in
+                        Text(mode.settingsTitle).tag(mode)
+                    }
+                }
                 ForEach(PowerAction.allCases) { action in
                     Toggle(isOn: Binding(
                         get: { catalog.showsPowerAction(action) },
@@ -72,9 +80,17 @@ struct SettingsView: View {
                         Label(action.title, systemImage: action.symbol)
                     }
                 }
-                Toggle(isOn: $catalog.powerMenuShowsQuit) {
+                Toggle(isOn: Binding(
+                    get: { catalog.powerMenuShowsQuit },
+                    set: { catalog.setPowerMenuShowsQuit($0) }
+                )) {
                     Label("Tenbar beenden", systemImage: "xmark.circle")
                 }
+            } header: {
+                Text("Ein/Aus-Menü")
+            } footer: {
+                Text("Mit einer Direktaktion führt der Ein/Aus-Knopf nur diese Aktion aus, ohne Menü. Wird ein Eintrag wieder eingeschaltet, zeigt der Knopf wieder das Menü.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Mit Tenbar starten") {
                 HStack {
@@ -104,5 +120,15 @@ struct SettingsView: View {
                 allAppsRevision += 1
             }
         )
+    }
+}
+
+private extension PowerButtonMode {
+    var settingsTitle: String {
+        switch self {
+        case .menu: "Menü anzeigen"
+        case .action(let action): "Direkt: \(action.title)"
+        case .quit: "Direkt: Tenbar beenden"
+        }
     }
 }

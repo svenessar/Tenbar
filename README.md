@@ -25,7 +25,7 @@ Native macOS-Taskleiste mit Startmenü im Stil von Windows 10. Neuaufbau als Swi
 - Drag & Drop: Angeheftete Apps lassen sich auf der Taskleiste umsortieren (wird gespeichert), laufende Apps untereinander ebenfalls (nur bis zum Beenden von Tenbar). Eine App aus dem Startmenü auf die Taskleiste ziehen heftet sie an der Ablagestelle an. Start-Kacheln lassen sich ebenso sortieren, und aus der App-Liste gezogene Apps werden an Start angeheftet.
 - Startmenü und Taskleiste haben wie bei Windows 10 getrennte Pin-Listen. Im Startmenü bietet das Kontextmenü „An Start anheften“ und „An Taskleiste anheften“.
 - Taskleisten-Pins sind pro Bildschirm getrennt (gespeichert pro Display-UUID). Ein Bildschirm ohne eigene Liste zeigt die bisherigen gemeinsamen Pins, bis dort zum ersten Mal etwas angeheftet, gelöst oder verschoben wird. „An Taskleiste anheften“ im Startmenü wirkt auf die Taskleiste des Bildschirms, auf dem das Startmenü geöffnet ist.
-- Startmenü: alphabetische Liste aller Apps, Kacheln der angehefteten Apps und ein Ein/Aus-Menü (Sperren, Energie sparen, Abmelden, Neu starten, Herunterfahren). Die letzten drei fragen vorher nach. Einzelne Einträge (auch „Tenbar beenden“) lassen sich in den Einstellungen unter „Ein/Aus-Menü“ aus- und wieder einblenden. Dabei schaltet Tenbar „Fenster beim erneuten Anmelden wieder öffnen“ aus, damit nach dem Hochfahren keine Apps wieder geöffnet werden.
+- Startmenü: alphabetische Liste aller Apps, Kacheln der angehefteten Apps und ein Ein/Aus-Menü (Sperren, Energie sparen, Abmelden, Neu starten, Herunterfahren). Die letzten drei fragen vorher nach. Einzelne Einträge (auch „Tenbar beenden“) lassen sich in den Einstellungen unter „Ein/Aus-Menü“ aus- und wieder einblenden. Dort kann der Ein/Aus-Knopf auch eine einzige Aktion direkt ausführen (ohne Menü); alle anderen Einträge werden dabei ausgeschaltet, und sobald einer wieder eingeschaltet wird, zeigt der Knopf wieder das Menü. Dabei schaltet Tenbar „Fenster beim erneuten Anmelden wieder öffnen“ aus, damit nach dem Hochfahren keine Apps wieder geöffnet werden.
 - Startmenü-Kacheln pro Bildschirm (Standard) oder auf allen Bildschirmen gleich, umschaltbar per Rechtsklick auf Start → „Einstellungen …“. Ein Bildschirm ohne eigenes Layout startet mit dem gemeinsamen. Beim Wechsel auf „gleich“ gilt das Layout des Bildschirms, auf dem umgeschaltet wird; die eigenen Layouts bleiben für den Rückweg gespeichert.
 - Tooltips: Beim Überfahren einer Kachel oder eines Taskleisten-Symbols erscheint nach kurzer Zeit der Name darüber (eigenes Panel, weil `.help` in Tenbars nicht aktivierenden Panels nicht erscheint).
 - Gruppen im Startmenü wie bei Windows 10:
@@ -58,7 +58,7 @@ Voraussetzungen: macOS 14 oder neuer und Xcode bzw. die Command Line Tools.
 ```sh
 swift build        # Debug-Build
 swift test         # Tests
-./build.sh         # Patch-Version + Build-Nummer erhöhen, dist/Tenbar.app (Universal) + dist/Tenbar-<Version>.zip
+./build.sh         # Patch-Version + Build-Nummer erhöhen, dist/Tenbar.app (Apple Silicon) + dist/Tenbar-<Version>.zip
 ./build.sh minor   # bzw. major: entsprechenden Versionsteil erhöhen
 ```
 

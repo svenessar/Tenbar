@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bumps the version, then builds dist/Tenbar.app (universal: arm64 + x86_64) and dist/Tenbar-<version>.zip.
+# Bumps the version, then builds dist/Tenbar.app (Apple Silicon, arm64) and dist/Tenbar-<version>.zip.
 #   ./build.sh [patch|minor|major]   (default: patch; the build number is always incremented)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -27,8 +27,8 @@ VERSION="$(plist 'Print :CFBundleShortVersionString')"
 DIST="dist"
 APP="$DIST/Tenbar.app"
 
-swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Tenbar"
+swift build -c release --arch arm64
+BIN="$(swift build -c release --arch arm64 --show-bin-path)/Tenbar"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"

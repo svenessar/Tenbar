@@ -48,3 +48,29 @@ public enum PowerAction: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+/// What the start menu's power button does: show the menu or run one entry right away.
+public enum PowerButtonMode: Hashable, Sendable {
+    case menu
+    case action(PowerAction)
+    case quit
+
+    public init(rawValue: String) {
+        switch rawValue {
+        case "quit": self = .quit
+        default: self = PowerAction(rawValue: rawValue).map(PowerButtonMode.action) ?? .menu
+        }
+    }
+
+    public var rawValue: String {
+        switch self {
+        case .menu: "menu"
+        case .action(let action): action.rawValue
+        case .quit: "quit"
+        }
+    }
+
+    public static var allCases: [PowerButtonMode] {
+        [.menu] + PowerAction.allCases.map(PowerButtonMode.action) + [.quit]
+    }
+}

@@ -36,9 +36,8 @@ final class AppCatalog: ObservableObject {
     @Published private var trashHiddenDisplays: Set<String>
     @Published private var miniPlayerHiddenDisplays: Set<String>
     @Published private var hiddenPowerActions: Set<PowerAction>
-    @Published var powerMenuShowsQuit: Bool {
-        didSet { preferences.powerMenuShowsQuit = powerMenuShowsQuit }
-    }
+    @Published private(set) var powerMenuShowsQuit: Bool
+    @Published private(set) var powerButtonMode: PowerButtonMode
     /// Order of running, unpinned apps (in memory only, like Windows 10).
     @Published private(set) var unpinnedOrder: [String] = []
     /// Apps opened right after Tenbar starts.
@@ -80,6 +79,7 @@ final class AppCatalog: ObservableObject {
         self.startupApps = preferences.startupApps
         self.hiddenPowerActions = preferences.hiddenPowerActions
         self.powerMenuShowsQuit = preferences.powerMenuShowsQuit
+        self.powerButtonMode = preferences.powerButtonMode
     }
 
     func isStartupApp(_ appKey: String) -> Bool {
@@ -178,9 +178,40 @@ final class AppCatalog: ObservableObject {
         !hiddenPowerActions.contains(action)
     }
 
+    /// Changing any single entry switches a direct power button back to the menu.
     func setShowsPowerAction(_ shows: Bool, _ action: PowerAction) {
         preferences.setShowsPowerAction(shows, action)
         hiddenPowerActions = preferences.hiddenPowerActions
+        setPowerButtonModeOnly(.menu)
+    }
+
+    func setPowerMenuShowsQuit(_ shows: Bool) {
+        preferences.powerMenuShowsQuit = shows
+        powerMenuShowsQuit = shows
+        setPowerButtonModeOnly(.menu)
+    }
+
+    /// A direct action turns off every other entry, so only that one stays on.
+    func setPowerButtonMode(_ mode: PowerButtonMode) {
+        switch mode {
+        case .menu:
+            break
+        case .action(let action):
+            preferences.hiddenPowerActions = Set(PowerAction.allCases).subtracting([action])
+            preferences.powerMenuShowsQuit = false
+        case .quit:
+            preferences.hiddenPowerActions = Set(PowerAction.allCases)
+            preferences.powerMenuShowsQuit = true
+        }
+        hiddenPowerActions = preferences.hiddenPowerActions
+        powerMenuShowsQuit = preferences.powerMenuShowsQuit
+        setPowerButtonModeOnly(mode)
+    }
+
+    private func setPowerButtonModeOnly(_ mode: PowerButtonMode) {
+        guard mode != powerButtonMode else { return }
+        preferences.powerButtonMode = mode
+        powerButtonMode = mode
     }
 
     func startMenuSize(forDisplay key: String) -> StartMenuSize {

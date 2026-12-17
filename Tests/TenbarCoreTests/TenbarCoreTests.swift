@@ -374,6 +374,12 @@ import Testing
         #expect(prefs.powerMenuShowsQuit)
         prefs.powerMenuShowsQuit = false
         #expect(!Preferences(defaults: defaults).powerMenuShowsQuit)
+        #expect(prefs.powerButtonMode == .menu)
+        prefs.powerButtonMode = .action(.shutDown)
+        #expect(Preferences(defaults: defaults).powerButtonMode == .action(.shutDown))
+        prefs.powerButtonMode = .quit
+        #expect(Preferences(defaults: defaults).powerButtonMode == .quit)
+        #expect(PowerButtonMode.allCases.allSatisfy { PowerButtonMode(rawValue: $0.rawValue) == $0 })
     }
 
     @Test func miniPlayerVisibilityIsPersistedPerDisplay() {

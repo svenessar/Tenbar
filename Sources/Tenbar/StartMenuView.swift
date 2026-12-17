@@ -147,7 +147,7 @@ struct StartMenuView: View {
                 menu.toggleAllApps()
             }
             Spacer()
-            railButton("power", help: "Ein/Aus") { showPowerMenu() }
+            railButton("power", help: powerButtonHelp) { powerButtonClicked() }
         }
         .padding(.vertical, 6)
         .frame(width: StartMenuSize.railWidth)
@@ -161,6 +161,22 @@ struct StartMenuView: View {
                 .frame(width: StartMenuSize.railWidth, height: 40)
         }
         .help(help)
+    }
+
+    private var powerButtonHelp: String {
+        switch catalog.powerButtonMode {
+        case .menu: "Ein/Aus"
+        case .action(let action): action.title
+        case .quit: "Tenbar beenden"
+        }
+    }
+
+    private func powerButtonClicked() {
+        switch catalog.powerButtonMode {
+        case .menu: showPowerMenu()
+        case .action(let action): run(action)
+        case .quit: NSApp.terminate(nil)
+        }
     }
 
     /// AppKit menu at the mouse position: SwiftUI's Menu adds its own insets and misaligns the icon.
