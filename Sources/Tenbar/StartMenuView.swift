@@ -166,13 +166,17 @@ struct StartMenuView: View {
     /// AppKit menu at the mouse position: SwiftUI's Menu adds its own insets and misaligns the icon.
     private func showPowerMenu() {
         let powerMenu = NSMenu()
-        for action in PowerAction.allCases {
+        let actions = PowerAction.allCases.filter(catalog.showsPowerAction)
+        for action in actions {
             let item = ClosureMenuItem(title: action.title) { run(action) }
             item.image = NSImage(systemSymbolName: action.symbol, accessibilityDescription: nil)
             powerMenu.addItem(item)
         }
-        powerMenu.addItem(.separator())
-        powerMenu.addItem(ClosureMenuItem(title: "Tenbar beenden") { NSApp.terminate(nil) })
+        if catalog.powerMenuShowsQuit {
+            if !actions.isEmpty { powerMenu.addItem(.separator()) }
+            powerMenu.addItem(ClosureMenuItem(title: "Tenbar beenden") { NSApp.terminate(nil) })
+        }
+        guard !powerMenu.items.isEmpty else { return }
         powerMenu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 

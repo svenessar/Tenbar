@@ -63,6 +63,19 @@ struct SettingsView: View {
                 }
                 Toggle("„Alle Apps“ im Startmenü anzeigen", isOn: allAppsBinding)
             }
+            Section("Ein/Aus-Menü") {
+                ForEach(PowerAction.allCases) { action in
+                    Toggle(isOn: Binding(
+                        get: { catalog.showsPowerAction(action) },
+                        set: { catalog.setShowsPowerAction($0, action) }
+                    )) {
+                        Label(action.title, systemImage: action.symbol)
+                    }
+                }
+                Toggle(isOn: $catalog.powerMenuShowsQuit) {
+                    Label("Tenbar beenden", systemImage: "xmark.circle")
+                }
+            }
             Section("Mit Tenbar starten") {
                 HStack {
                     Text(catalog.startupApps.isEmpty ? "Keine Startprogramme" : "\(catalog.startupApps.count) Startprogramm(e)")

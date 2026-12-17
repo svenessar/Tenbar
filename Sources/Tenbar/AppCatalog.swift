@@ -35,6 +35,10 @@ final class AppCatalog: ObservableObject {
     @Published private var clockHiddenDisplays: Set<String>
     @Published private var trashHiddenDisplays: Set<String>
     @Published private var miniPlayerHiddenDisplays: Set<String>
+    @Published private var hiddenPowerActions: Set<PowerAction>
+    @Published var powerMenuShowsQuit: Bool {
+        didSet { preferences.powerMenuShowsQuit = powerMenuShowsQuit }
+    }
     /// Order of running, unpinned apps (in memory only, like Windows 10).
     @Published private(set) var unpinnedOrder: [String] = []
     /// Apps opened right after Tenbar starts.
@@ -74,6 +78,8 @@ final class AppCatalog: ObservableObject {
         self.trashHiddenDisplays = preferences.trashHiddenDisplays
         self.miniPlayerHiddenDisplays = preferences.miniPlayerHiddenDisplays
         self.startupApps = preferences.startupApps
+        self.hiddenPowerActions = preferences.hiddenPowerActions
+        self.powerMenuShowsQuit = preferences.powerMenuShowsQuit
     }
 
     func isStartupApp(_ appKey: String) -> Bool {
@@ -107,16 +113,16 @@ final class AppCatalog: ObservableObject {
     }
 
     /// Opens the startup apps one after another in the background. Before each app Tenbar waits its delay,
-    /// counted from the previous start. Apps that are already running are skipped without waiting.
+    /// counted from the previous start. Apps that were already running when Tenbar started are skipped
+    /// without waiting. Apps that started themselves in the meantime (e.g. Teams' own autostart, which runs
+    /// without a window) are still opened at their turn, so they show their window.
     func launchStartupApps() {
-        let apps = startupApps
+        let apps = startupApps.filter { !Self.isRunning($0.appKey) }
         guard !apps.isEmpty else { return }
         Task { @MainActor [weak self] in
             for entry in apps {
-                guard Self.isRunning(entry.appKey) == false else { continue }
                 try? await Task.sleep(for: .milliseconds(Int(entry.delay * 1000)))
                 guard let self else { return }
-                guard !Self.isRunning(entry.appKey) else { continue }
                 guard let url = self.app(id: entry.appKey)?.url
                         ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: entry.appKey) else {
                     uiLog.notice("startup app not found \(entry.appKey, privacy: .public)")
@@ -166,6 +172,15 @@ final class AppCatalog: ObservableObject {
     func setShowsMiniPlayer(_ shows: Bool, forDisplay key: String) {
         preferences.setShowsMiniPlayer(shows, forDisplay: key)
         miniPlayerHiddenDisplays = preferences.miniPlayerHiddenDisplays
+    }
+
+    func showsPowerAction(_ action: PowerAction) -> Bool {
+        !hiddenPowerActions.contains(action)
+    }
+
+    func setShowsPowerAction(_ shows: Bool, _ action: PowerAction) {
+        preferences.setShowsPowerAction(shows, action)
+        hiddenPowerActions = preferences.hiddenPowerActions
     }
 
     func startMenuSize(forDisplay key: String) -> StartMenuSize {

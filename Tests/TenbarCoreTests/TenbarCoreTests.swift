@@ -361,6 +361,21 @@ import Testing
         #expect(prefs.showsTrash(forDisplay: "A"))
     }
 
+    @Test func powerActionVisibilityIsPersisted() {
+        let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
+        let prefs = Preferences(defaults: defaults)
+        #expect(PowerAction.allCases.allSatisfy(prefs.showsPowerAction))
+        prefs.setShowsPowerAction(false, .sleep)
+        #expect(!prefs.showsPowerAction(.sleep))
+        #expect(prefs.showsPowerAction(.lock))
+        #expect(Preferences(defaults: defaults).hiddenPowerActions == [.sleep])
+        prefs.setShowsPowerAction(true, .sleep)
+        #expect(prefs.showsPowerAction(.sleep))
+        #expect(prefs.powerMenuShowsQuit)
+        prefs.powerMenuShowsQuit = false
+        #expect(!Preferences(defaults: defaults).powerMenuShowsQuit)
+    }
+
     @Test func miniPlayerVisibilityIsPersistedPerDisplay() {
         let defaults = UserDefaults(suiteName: "TenbarTests-\(UUID())")!
         let prefs = Preferences(defaults: defaults)

@@ -37,7 +37,7 @@ struct StartupAppsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Tenbar öffnet diese Apps nach dem eigenen Start nacheinander im Hintergrund. Die Wartezeit zählt ab dem Start der vorherigen App, bei der ersten ab dem Start von Tenbar. Laufende Apps werden übersprungen.")
+            Text("Tenbar öffnet diese Apps nach dem eigenen Start nacheinander im Hintergrund. Die Wartezeit zählt ab dem Start der vorherigen App, bei der ersten ab dem Start von Tenbar. Apps, die beim Start von Tenbar schon laufen, werden übersprungen.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if catalog.startupApps.isEmpty {

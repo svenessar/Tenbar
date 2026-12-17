@@ -25,6 +25,8 @@ public struct Preferences {
         static let savedVideos = "SavedVideos"
         static let appDisplayBindings = "AppDisplayBindings"
         static let startupApps = "StartupApps"
+        static let hiddenPowerActions = "HiddenPowerActions"
+        static let powerMenuShowsQuit = "PowerMenuShowsQuit"
 
         static func pinnedAppIDs(_ location: PinLocation) -> String {
             switch location {
@@ -211,6 +213,28 @@ public struct Preferences {
         var hidden = miniPlayerHiddenDisplays
         if shows { hidden.remove(key) } else { hidden.insert(key) }
         miniPlayerHiddenDisplays = hidden
+    }
+
+    /// Entries hidden from the start menu's power menu. All are shown by default.
+    public var hiddenPowerActions: Set<PowerAction> {
+        get { Set((defaults.stringArray(forKey: Key.hiddenPowerActions) ?? []).compactMap(PowerAction.init(rawValue:))) }
+        nonmutating set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: Key.hiddenPowerActions) }
+    }
+
+    public func showsPowerAction(_ action: PowerAction) -> Bool {
+        !hiddenPowerActions.contains(action)
+    }
+
+    public func setShowsPowerAction(_ shows: Bool, _ action: PowerAction) {
+        var hidden = hiddenPowerActions
+        if shows { hidden.remove(action) } else { hidden.insert(action) }
+        hiddenPowerActions = hidden
+    }
+
+    /// "Quit Tenbar" in the power menu. Defaults to true; the taskbar context menu always offers it.
+    public var powerMenuShowsQuit: Bool {
+        get { defaults.object(forKey: Key.powerMenuShowsQuit) as? Bool ?? true }
+        nonmutating set { defaults.set(newValue, forKey: Key.powerMenuShowsQuit) }
     }
 
     /// Videos saved in the mini player, in the order they were saved.
