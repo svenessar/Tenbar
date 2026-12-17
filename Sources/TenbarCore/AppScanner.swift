@@ -24,6 +24,11 @@ public enum AppScanner {
         ]
     }
 
+    /// Also searched by the app search, like Spotlight (e.g. Archive Utility, Screen Sharing).
+    public static var launcherRoots: [URL] {
+        defaultRoots + [URL(fileURLWithPath: "/System/Library/CoreServices/Applications")]
+    }
+
     public static var extraApps: [URL] {
         [URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")]
     }

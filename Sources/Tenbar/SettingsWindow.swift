@@ -44,6 +44,7 @@ struct SettingsView: View {
     let currentDisplay: () -> CGDirectDisplayID
     /// "All apps" is stored per display and not published; bump to re-read it.
     @State private var allAppsRevision = 0
+    @State private var spotlightShortcutEnabled = false
 
     var body: some View {
         Form {
@@ -62,6 +63,31 @@ struct SettingsView: View {
                     Text("Auf allen Bildschirmen gleich").tag(false)
                 }
                 Toggle("„Alle Apps“ im Startmenü anzeigen", isOn: allAppsBinding)
+            }
+            Section {
+                Picker("Tastenkürzel", selection: $catalog.launcherHotKey) {
+                    ForEach(LauncherHotKey.allCases) { Text($0.title).tag($0) }
+                }
+                Toggle("macOS-Spotlight mit ⌘ Leertaste öffnen", isOn: Binding(
+                    get: { spotlightShortcutEnabled },
+                    set: { enabled in
+                        GlobalHotKey.setSpotlightShortcutEnabled(enabled)
+                        spotlightShortcutEnabled = GlobalHotKey.spotlightShortcutEnabled
+                    }
+                ))
+                if catalog.launcherHotKey == .commandSpace, spotlightShortcutEnabled {
+                    Label("⌘ Leertaste öffnet sonst beide Suchen.", systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                }
+            } header: {
+                Text("App-Suche")
+            } footer: {
+                Text("Sucht wie Spotlight, aber nur nach Apps. Der Spotlight-Schalter entspricht Systemeinstellungen → Tastatur → Tastaturkurzbefehle … → Spotlight → „Spotlight-Suche einblenden“.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .onAppear { spotlightShortcutEnabled = GlobalHotKey.spotlightShortcutEnabled }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+                spotlightShortcutEnabled = GlobalHotKey.spotlightShortcutEnabled
             }
             Section {
                 Picker("Ein/Aus-Knopf", selection: Binding(

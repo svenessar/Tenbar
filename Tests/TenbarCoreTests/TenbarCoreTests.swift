@@ -838,3 +838,70 @@ import Testing
         #expect(Preferences(defaults: defaults).savedVideos == [SavedVideo(id: "UPwt7q9ME_U", title: "Unfold")])
     }
 }
+
+@Suite struct LauncherSearchTests {
+    private let apps: [LauncherSearch.Candidate] = [
+        .init(id: "safari", name: "Safari"),
+        .init(id: "shortcuts", name: "Kurzbefehle", aliases: ["Shortcuts"]),
+        .init(id: "settings", name: "Systemeinstellungen", aliases: ["System Settings"]),
+        .init(id: "vscode", name: "Visual Studio Code"),
+        .init(id: "outlook", name: "Microsoft Outlook"),
+        .init(id: "facetime", name: "FaceTime"),
+        .init(id: "sabine", name: "Sabine"),
+    ]
+
+    @Test func emptyQueryFindsNothing() {
+        #expect(LauncherSearch.rank(apps, query: "  ").isEmpty)
+    }
+
+    @Test func ranksPrefixBeforeWordAndIgnoresMidWord() {
+        #expect(LauncherSearch.rank(apps, query: "sa") == ["sabine", "safari"])
+        #expect(LauncherSearch.rank(apps, query: "outl") == ["outlook"])
+        #expect(LauncherSearch.rank(apps, query: "time") == ["facetime"])
+        #expect(LauncherSearch.rank(apps, query: "ari").isEmpty)
+    }
+
+    @Test func findsAliasesInitialsAndWordSequences() {
+        #expect(LauncherSearch.rank(apps, query: "settings") == ["settings"])
+        #expect(LauncherSearch.rank(apps, query: "vsc") == ["vscode"])
+        #expect(LauncherSearch.rank(apps, query: "mic out") == ["outlook"])
+        #expect(LauncherSearch.rank(apps, query: "SAFÄRI") == ["safari"])
+    }
+
+    @Test func learnedChoiceAndLaunchCountWin() {
+        var history = LauncherHistory()
+        history.record(appID: "safari", query: "saf")
+        #expect(LauncherSearch.rank(apps, query: "s", history: history).first == "safari")
+        #expect(LauncherSearch.rank(apps, query: "sa", history: history) == ["safari", "sabine"])
+        var counts = LauncherHistory()
+        counts.record(appID: "safari", query: "")
+        #expect(LauncherSearch.rank(apps, query: "sa", history: counts) == ["safari", "sabine"])
+        #expect(counts.choices.isEmpty)
+    }
+
+    @Test func recentIsSortedByCount() {
+        let history = LauncherHistory(launchCounts: ["a": 1, "b": 3, "c": 1])
+        #expect(history.recent(limit: 2) == ["b", "a"])
+    }
+
+    @Test func completionKeepsTypedCase() {
+        #expect(LauncherSearch.completion(for: "sa", name: "Safari") == "fari")
+        #expect(LauncherSearch.completion(for: "Safari", name: "Safari") == "")
+        #expect(LauncherSearch.completion(for: "fari", name: "Safari") == nil)
+        #expect(LauncherSearch.completion(for: "", name: "Safari") == nil)
+    }
+
+    @Test func hotKeyAndHistoryPreferences() throws {
+        let suite = "TenbarTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = Preferences(defaults: defaults)
+        #expect(preferences.launcherHotKey == .commandSpace)
+        preferences.launcherHotKey = .optionSpace
+        #expect(preferences.launcherHotKey == .optionSpace)
+        var history = LauncherHistory()
+        history.record(appID: "x", query: "Ab")
+        preferences.launcherHistory = history
+        #expect(preferences.launcherHistory.choices == ["ab": "x"])
+    }
+}

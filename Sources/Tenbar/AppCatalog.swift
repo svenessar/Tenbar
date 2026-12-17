@@ -31,6 +31,10 @@ final class AppCatalog: ObservableObject {
     @Published var combineMode: CombineMode {
         didSet { preferences.combineMode = combineMode }
     }
+    /// Shortcut of the app search (Spotlight replacement).
+    @Published var launcherHotKey: LauncherHotKey {
+        didSet { preferences.launcherHotKey = launcherHotKey }
+    }
     @Published private var showLabelsByDisplay: [String: Bool]
     @Published private var clockHiddenDisplays: Set<String>
     @Published private var trashHiddenDisplays: Set<String>
@@ -72,6 +76,7 @@ final class AppCatalog: ObservableObject {
             self.startLayout = StartLayout()
         }
         self.combineMode = preferences.combineMode
+        self.launcherHotKey = preferences.launcherHotKey
         self.showLabelsByDisplay = preferences.showLabelsByDisplay
         self.clockHiddenDisplays = preferences.clockHiddenDisplays
         self.trashHiddenDisplays = preferences.trashHiddenDisplays
@@ -391,6 +396,12 @@ final class AppCatalog: ObservableObject {
             if let display { onOpen?(appKey, display) }
             open(url, name: fallbackName)
         }
+    }
+
+    /// Opens a scanned app bundle (also ones outside the catalog, e.g. from the app search).
+    func launch(_ record: AppRecord, on display: CGDirectDisplayID? = nil) {
+        if let display { onOpen?(record.id, display) }
+        open(URL(fileURLWithPath: record.path), name: record.name)
     }
 
     private func open(_ url: URL, name: String, activates: Bool = true) {

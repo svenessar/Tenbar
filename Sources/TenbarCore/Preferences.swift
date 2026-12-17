@@ -28,6 +28,8 @@ public struct Preferences {
         static let hiddenPowerActions = "HiddenPowerActions"
         static let powerMenuShowsQuit = "PowerMenuShowsQuit"
         static let powerButtonMode = "PowerButtonMode"
+        static let launcherHotKey = "LauncherHotKey"
+        static let launcherHistory = "LauncherHistory"
 
         static func pinnedAppIDs(_ location: PinLocation) -> String {
             switch location {
@@ -273,5 +275,16 @@ public struct Preferences {
             return (defaults.stringArray(forKey: Key.startupApps) ?? []).map { StartupApp(appKey: $0) }
         }
         nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.startupApps) }
+    }
+
+    /// Shortcut for the app search. Defaults to ⌘Space (Spotlight's shortcut must be turned off for it).
+    public var launcherHotKey: LauncherHotKey {
+        get { defaults.string(forKey: Key.launcherHotKey).flatMap(LauncherHotKey.init(rawValue:)) ?? .commandSpace }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.launcherHotKey) }
+    }
+
+    public var launcherHistory: LauncherHistory {
+        get { defaults.data(forKey: Key.launcherHistory).flatMap { try? JSONDecoder().decode(LauncherHistory.self, from: $0) } ?? LauncherHistory() }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.launcherHistory) }
     }
 }
