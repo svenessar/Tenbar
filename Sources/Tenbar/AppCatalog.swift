@@ -117,7 +117,7 @@ final class AppCatalog: ObservableObject {
         return NSWorkspace.shared.urlForApplication(withBundleIdentifier: appKey).map { NSWorkspace.shared.icon(forFile: $0.path) }
     }
 
-    /// Opens the startup apps one after another in the background. Before each app Tenbar waits its delay,
+    /// Opens the startup apps one after another, each in the foreground or background as set. Before each app Tenbar waits its delay,
     /// counted from the previous start. Apps that were already running when Tenbar started are skipped
     /// without waiting. Apps that started themselves in the meantime (e.g. Teams' own autostart, which runs
     /// without a window) are still opened at their turn, so they show their window.
@@ -133,8 +133,8 @@ final class AppCatalog: ObservableObject {
                     uiLog.notice("startup app not found \(entry.appKey, privacy: .public)")
                     continue
                 }
-                uiLog.notice("startup launch \(entry.appKey, privacy: .public) after \(entry.delay)s")
-                self.open(url, name: self.name(forAppKey: entry.appKey), activates: false)
+                uiLog.notice("startup launch \(entry.appKey, privacy: .public) after \(entry.delay)s foreground=\(entry.opensInForeground)")
+                self.open(url, name: self.name(forAppKey: entry.appKey), activates: entry.opensInForeground)
             }
         }
     }

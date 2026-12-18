@@ -22,7 +22,7 @@ final class StartupAppsWindow {
     }
 
     private func makeWindow(catalog: AppCatalog) -> NSWindow {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 380),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 680, height: 380),
                               styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.title = "Startprogramme"
         window.isReleasedWhenClosed = false
@@ -37,7 +37,7 @@ struct StartupAppsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Tenbar öffnet diese Apps nach dem eigenen Start nacheinander im Hintergrund. Die Wartezeit zählt ab dem Start der vorherigen App, bei der ersten ab dem Start von Tenbar. Apps, die beim Start von Tenbar schon laufen, werden übersprungen.")
+            Text("Tenbar öffnet diese Apps nach dem eigenen Start nacheinander, jeweils im Vordergrund (mit Fenster) oder im Hintergrund. Manche Apps, z. B. Teams, zeigen im Hintergrund kein Fenster. Die Wartezeit zählt ab dem Start der vorherigen App, bei der ersten ab dem Start von Tenbar. Apps, die beim Start von Tenbar schon laufen, werden übersprungen.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if catalog.startupApps.isEmpty {
@@ -62,7 +62,7 @@ struct StartupAppsView: View {
             }
         }
         .padding()
-        .frame(minWidth: 520, minHeight: 300)
+        .frame(minWidth: 640, minHeight: 300)
     }
 
     private func row(_ entry: StartupApp, index: Int) -> some View {
@@ -80,6 +80,13 @@ struct StartupAppsView: View {
                 .frame(width: 48)
             Stepper("", value: delayBinding(entry.appKey), in: StartupApp.delayRange, step: 1).labelsHidden()
             Text("s").foregroundStyle(.secondary)
+            Picker("", selection: foregroundBinding(entry.appKey)) {
+                Text("Vordergrund").tag(true)
+                Text("Hintergrund").tag(false)
+            }
+            .labelsHidden()
+            .fixedSize()
+            .help("Im Vordergrund öffnen, damit das Fenster erscheint, oder im Hintergrund")
             Button { catalog.updateStartupApps { $0.move(entry.appKey, by: -1) } } label: { Image(systemName: "chevron.up") }
                 .disabled(index == 0).help("Nach oben")
             Button { catalog.updateStartupApps { $0.move(entry.appKey, by: 1) } } label: { Image(systemName: "chevron.down") }
@@ -98,6 +105,18 @@ struct StartupAppsView: View {
                 catalog.updateStartupApps { apps in
                     guard let index = apps.firstIndex(where: { $0.appKey == appKey }) else { return }
                     apps[index].delay = StartupApp.clamped(value)
+                }
+            }
+        )
+    }
+
+    private func foregroundBinding(_ appKey: String) -> Binding<Bool> {
+        Binding(
+            get: { catalog.startupApps.first { $0.appKey == appKey }?.opensInForeground ?? true },
+            set: { value in
+                catalog.updateStartupApps { apps in
+                    guard let index = apps.firstIndex(where: { $0.appKey == appKey }) else { return }
+                    apps[index].opensInForeground = value
                 }
             }
         )

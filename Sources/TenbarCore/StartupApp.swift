@@ -2,16 +2,29 @@ import Foundation
 
 /// An app Tenbar opens after it starts. `delay` is the wait in seconds before this app starts,
 /// counted from the start of the previous app in the list (the first one: from Tenbar's start).
+/// `opensInForeground` opens the app activated, so it shows its window; otherwise it opens in the background
+/// (some apps, e.g. Teams, then show no window).
 public struct StartupApp: Codable, Equatable, Hashable, Sendable {
     public static let defaultDelay: Double = 3
     public static let delayRange: ClosedRange<Double> = 0...300
 
     public var appKey: String
     public var delay: Double
+    public var opensInForeground: Bool
 
-    public init(appKey: String, delay: Double = StartupApp.defaultDelay) {
+    public init(appKey: String, delay: Double = StartupApp.defaultDelay, opensInForeground: Bool = true) {
         self.appKey = appKey
         self.delay = Self.clamped(delay)
+        self.opensInForeground = opensInForeground
+    }
+
+    private enum CodingKeys: String, CodingKey { case appKey, delay, opensInForeground }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(appKey: try container.decode(String.self, forKey: .appKey),
+                  delay: try container.decodeIfPresent(Double.self, forKey: .delay) ?? Self.defaultDelay,
+                  opensInForeground: try container.decodeIfPresent(Bool.self, forKey: .opensInForeground) ?? true)
     }
 
     public static func clamped(_ delay: Double) -> Double {

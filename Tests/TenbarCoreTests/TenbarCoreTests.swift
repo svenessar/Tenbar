@@ -420,10 +420,10 @@ import Testing
         prefs.setBoundDisplay("A", forApp: "com.microsoft.teams2")
         prefs.setBoundDisplay("B", forApp: "com.apple.mail")
         prefs.setBoundDisplay(nil, forApp: "com.apple.mail")
-        prefs.startupApps = [StartupApp(appKey: "com.microsoft.teams2", delay: 10), StartupApp(appKey: "com.apple.mail", delay: 0)]
+        prefs.startupApps = [StartupApp(appKey: "com.microsoft.teams2", delay: 10), StartupApp(appKey: "com.apple.mail", delay: 0, opensInForeground: false)]
         let reloaded = Preferences(defaults: defaults)
         #expect(reloaded.appDisplayBindings == ["com.microsoft.teams2": "A"])
-        #expect(reloaded.startupApps == [StartupApp(appKey: "com.microsoft.teams2", delay: 10), StartupApp(appKey: "com.apple.mail", delay: 0)])
+        #expect(reloaded.startupApps == [StartupApp(appKey: "com.microsoft.teams2", delay: 10), StartupApp(appKey: "com.apple.mail", delay: 0, opensInForeground: false)])
     }
 
     @Test func readsEarlierPlainStartupList() {
@@ -448,6 +448,12 @@ import Testing
         #expect(apps.map(\.appKey) == ["a", "b"])
         #expect(StartupApp(appKey: "x", delay: -5).delay == 0)
         #expect(StartupApp(appKey: "x", delay: 9999).delay == StartupApp.delayRange.upperBound)
+    }
+
+    @Test func earlierEntriesOpenInForeground() throws {
+        let data = Data(#"[{"appKey":"com.microsoft.teams2","delay":5}]"#.utf8)
+        let apps = try JSONDecoder().decode([StartupApp].self, from: data)
+        #expect(apps == [StartupApp(appKey: "com.microsoft.teams2", delay: 5, opensInForeground: true)])
     }
 }
 
